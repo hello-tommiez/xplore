@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'core/theme/xplore_theme.dart';
+import 'features/office/office_default_screen.dart';
 import 'game_state.dart';
 import 'rive_character.dart';
 
@@ -24,7 +25,7 @@ class XPloreApp extends StatelessWidget {
       title: 'XPlore',
       debugShowCheckedModeBanner: false,
       theme: buildXploreTheme(),
-      home: const LobbyScreen(),
+      home: const OfficeDefaultScreen(),
     );
   }
 }
