@@ -1,0 +1,8 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="xplore/icon/team">
+<circle id="back-head" cx="16" cy="7" r="3" fill="#A8E6BD"/>
+<path id="back-body" d="M11.5 15.5C11.5 13.0147 13.5147 11 16 11V11C18.4853 11 20.5 13.0147 20.5 15.5V16.5C20.5 17.6046 19.6046 18.5 18.5 18.5H13.5C12.3954 18.5 11.5 17.6046 11.5 16.5V15.5Z" fill="#A8E6BD"/>
+<circle id="front-head" cx="8.5" cy="9.5" r="3.5" fill="#5CC985"/>
+<path id="front-body" d="M3 18.8125C3 16.1546 5.15463 14 7.8125 14H9.1875C11.8454 14 14 16.1546 14 18.8125V18.8125C14 20.0206 13.0206 21 11.8125 21H5.1875C3.97938 21 3 20.0206 3 18.8125V18.8125Z" fill="#3AA864"/>
+</g>
+</svg>

@@ -1,0 +1,9 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="xplore/icon/time">
+<rect id="button" x="6.66667" y="1.66667" width="2.66667" height="2" rx="1" fill="#3F7FD6"/>
+<circle id="rim" cx="8" cy="8.66667" r="5.33333" fill="#6FA6F2"/>
+<circle id="face" cx="8" cy="8.66667" r="3.83333" fill="#DDEBFF"/>
+<rect id="hand-minute" x="7.33333" y="6" width="1.33333" height="3.33333" rx="0.666667" fill="#3F7FD6"/>
+<rect id="hand-hour" x="7.33333" y="8" width="3" height="1.33333" rx="0.666667" fill="#3F7FD6"/>
+</g>
+</svg>

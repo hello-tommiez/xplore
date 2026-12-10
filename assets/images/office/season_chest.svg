@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="88" height="80" viewBox="0 0 88 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Frame">
+<path id="Vector" opacity="0.1" d="M44 77C62.7777 77 78 74.7614 78 72C78 69.2386 62.7777 67 44 67C25.2223 67 10 69.2386 10 72C10 74.7614 25.2223 77 44 77Z" fill="#5A4300"/>
+<path id="Vector_2" d="M73 34H15C11.134 34 8 37.134 8 41V63C8 66.866 11.134 70 15 70H73C76.866 70 80 66.866 80 63V41C80 37.134 76.866 34 73 34Z" fill="#A97542"/>
+<path id="Vector_3" d="M8 36C8 18.6667 20 10 44 10C68 10 80 18.6667 80 36H8Z" fill="#C98B4E"/>
+<path id="Vector_4" d="M80 32H8V39H80V32Z" fill="#FFC800"/>
+<path id="Vector_5" opacity="0.7" d="M27 12L20 15V70H27V12Z" fill="#FFC800"/>
+<path id="Vector_6" opacity="0.7" d="M68 15L61 12V70H68V15Z" fill="#FFC800"/>
+<path id="Vector_7" d="M47 28H41C38.7909 28 37 29.7909 37 32V42C37 44.2091 38.7909 46 41 46H47C49.2091 46 51 44.2091 51 42V32C51 29.7909 49.2091 28 47 28Z" fill="#FFC800"/>
+<path id="Vector_8" d="M46 37C46 35.8954 45.1046 35 44 35C42.8954 35 42 35.8954 42 37V40C42 41.1046 42.8954 42 44 42C45.1046 42 46 41.1046 46 40V37Z" fill="#895F35"/>
+</g>
+</svg>

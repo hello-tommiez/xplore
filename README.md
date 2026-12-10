@@ -2,14 +2,48 @@
 
 > **Gamified HRM** — mở app như bước vào một game, không phải một dashboard HR gắn thêm vài widget.
 
-![Status](https://img.shields.io/badge/status-In%20progress-orange) ![Version](https://img.shields.io/badge/version-v2-blue) ![Platform](https://img.shields.io/badge/platform-Web%20%2B%20Mobile-lightgrey)
+![Status](https://img.shields.io/badge/status-In%20progress-orange) ![Version](https://img.shields.io/badge/version-v2-blue) ![Platform](https://img.shields.io/badge/platform-Web%20%2B%20Mobile-lightgrey) ![Flutter](https://img.shields.io/badge/Flutter-Rive-02569B)
 
 🎨 **Design (Figma, chưa hoàn thiện):** [TM · XPlore — office.ui](https://www.figma.com/design/KNj4jHlpHfg6WYYUGya4Zg/TM-%C2%B7-XPlore?node-id=343-3897)
 
 ---
 
+## Chạy dự án (Flutter + Rive)
+
+Repo chỉ giữ mã nguồn; các thư mục nền tảng (`web/`, `android/`, `ios/`…) được tạo lại khi cần.
+
+```bash
+flutter create . --project-name xplore
+flutter pub get
+flutter run -d chrome
+```
+
+```
+lib/
+  main.dart            # App, theme XPlore, màn hình Office Lobby
+  game_state.dart      # Logic game: check in, quest, Boon, XP, streak, season chest
+  rive_character.dart  # Nhân vật Rive (+ nhân vật vẽ tạm khi chưa có file .riv)
+assets/
+  fonts/               # Dela Gothic One (heading), Grandstander (body)
+  rive/character.riv   # Export từ Rive editor (tự thêm vào)
+```
+
+### Nhân vật Rive
+
+Xuất file từ [Rive](https://rive.app) thành `assets/rive/character.riv`, artboard chính có state machine tên **`Office`** với 2 input:
+
+| Input | Kiểu | Khi nào |
+|---|---|---|
+| `working` | Boolean | `true` sau khi Check in, `false` khi End day |
+| `celebrate` | Trigger | Mỗi lần nộp quest / mở Season Chest |
+
+Chưa có file `.riv` thì app tự hiện nhân vật vẽ bằng Flutter để vẫn chơi được.
+
+---
+
 ## Mục lục
 
+- [Chạy dự án](#chạy-dự-án-flutter--rive)
 - [Giới thiệu](#giới-thiệu)
 - [Người dùng](#người-dùng)
 - [Core loop](#core-loop)
