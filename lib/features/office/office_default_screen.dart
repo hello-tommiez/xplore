@@ -1,43 +1,266 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/xplore_tokens.dart';
+import 'shift_controller.dart';
+import 'widgets/shift_overlays.dart';
 
-/// Màn 01 · office.default (Figma node 343:5982).
+/// Màn Office (Figma 01 · office.default 343:5982 và các trạng thái của shift bar).
 ///
-/// Trạng thái trước Check in: quest bị khoá, shift bar hiện "Start Day".
-/// Chỉ dựng giao diện tĩnh, chưa gắn tính năng.
-class OfficeDefaultScreen extends StatelessWidget {
-  const OfficeDefaultScreen({super.key});
+/// Shift bar:
+/// - Start Day → modal 02 · office.start-day → Check in → 03 · office.working + toast.
+/// - End day → modal 05 · office.end-day → End day → 05b · office.day-done + toast.
+/// - Hover / bấm badge lửa → popover 04 · office.streak.
+class OfficeDefaultScreen extends StatefulWidget {
+  const OfficeDefaultScreen({super.key, this.shift});
+
+  /// Truyền vào khi cần điều khiển từ ngoài (test); mặc định tự tạo.
+  final ShiftController? shift;
+
+  @override
+  State<OfficeDefaultScreen> createState() => _OfficeDefaultScreenState();
+}
+
+enum _Modal { none, startDay, endDay }
+
+class _OfficeDefaultScreenState extends State<OfficeDefaultScreen> {
+  late final ShiftController _shift = widget.shift ?? ShiftController();
+
+  _Modal _modal = _Modal.none;
+
+  // Streak popover: hiện khi hover badge/popover, hoặc khi đã bấm ghim.
+  bool _streakPinned = false;
+  bool _hoverBadge = false;
+  bool _hoverPopover = false;
+  Timer? _hideStreakTimer;
+  bool get _streakOpen => _streakPinned || _hoverBadge || _hoverPopover;
+
+  // Toast
+  ({String icon, String message})? _toast;
+  Timer? _toastTimer;
+
+  @override
+  void dispose() {
+    _hideStreakTimer?.cancel();
+    _toastTimer?.cancel();
+    if (widget.shift == null) _shift.dispose();
+    super.dispose();
+  }
+
+  void _openModal(_Modal m) => setState(() {
+        _modal = m;
+        _streakPinned = false;
+        _hoverBadge = false;
+        _hoverPopover = false;
+      });
+
+  void _closeModal() => setState(() => _modal = _Modal.none);
+
+  void _showToast(String icon, String message) {
+    _toastTimer?.cancel();
+    setState(() => _toast = (icon: icon, message: message));
+    _toastTimer = Timer(const Duration(seconds: 4), () {
+      if (mounted) setState(() => _toast = null);
+    });
+  }
+
+  void _checkIn() {
+    final onTime = _shift.checkIn();
+    final at = formatHm(_shift.checkInAt!);
+    _closeModal();
+    _showToast(
+      'icon_fire',
+      onTime
+          ? 'Checked in at $at · +${ShiftController.streakBonus} Boon streak bonus'
+          : 'Checked in at $at · late, no streak bonus',
+    );
+  }
+
+  void _endDay() {
+    _shift.checkOut();
+    _closeModal();
+    _showToast('icon_time', 'See you tomorrow! · ${formatDuration(_shift.worked)} logged');
+  }
+
+  void _setStreakHover({bool? badge, bool? popover}) {
+    if (_modal != _Modal.none) return;
+    _hideStreakTimer?.cancel();
+    final entering = (badge ?? false) || (popover ?? false);
+    if (entering) {
+      setState(() {
+        if (badge != null) _hoverBadge = badge;
+        if (popover != null) _hoverPopover = popover;
+      });
+      return;
+    }
+    // Trễ một chút để kịp rê chuột từ badge lên popover (khoảng hở 12px).
+    _hideStreakTimer = Timer(const Duration(milliseconds: 150), () {
+      if (!mounted) return;
+      setState(() {
+        if (badge != null) _hoverBadge = false;
+        if (popover != null) _hoverPopover = false;
+      });
+    });
+  }
+
+  void _toggleStreak() => setState(() => _streakPinned = !_streakOpen || !_streakPinned);
+
+  void _closeStreak() {
+    _hideStreakTimer?.cancel();
+    setState(() {
+      _streakPinned = false;
+      _hoverBadge = false;
+      _hoverPopover = false;
+    });
+  }
+
+  void _onEscape() {
+    if (_modal != _Modal.none) {
+      _closeModal();
+    } else if (_streakOpen) {
+      _closeStreak();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: XPalette.orange100,
-      body: Stack(
-        fit: StackFit.expand,
-        children: [
-          _svg('background', fit: BoxFit.cover),
-          // Khung desktop 1440×900, co giãn vừa cửa sổ.
-          FittedBox(
-            child: SizedBox.fromSize(
-              size: XSize.desktop,
-              child: const Padding(
-                padding: EdgeInsets.all(XSpace.gridMarginSidebar),
-                child: Column(
-                  children: [
-                    _NavBar(),
-                    SizedBox(height: XSpace.groupGap),
-                    Expanded(child: _Body()),
+    return ShiftScope(
+      controller: _shift,
+      child: _OfficeActions(
+        onStartDay: () => _openModal(_Modal.startDay),
+        onEndDay: () => _openModal(_Modal.endDay),
+        onStreakHover: (v) => _setStreakHover(badge: v),
+        onStreakTap: _toggleStreak,
+        child: CallbackShortcuts(
+          bindings: {const SingleActivator(LogicalKeyboardKey.escape): _onEscape},
+          child: Focus(
+            autofocus: true,
+            child: Scaffold(
+              backgroundColor: XPalette.orange100,
+              body: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _svg('background', fit: BoxFit.cover),
+                  // Khung desktop 1440×900, co giãn vừa cửa sổ.
+                  FittedBox(
+                    child: SizedBox.fromSize(
+                      size: XSize.desktop,
+                      child: Stack(
+                        children: [
+                          const Padding(
+                            padding: EdgeInsets.all(XSpace.gridMarginSidebar),
+                            child: Column(
+                              children: [
+                                _NavBar(),
+                                SizedBox(height: XSpace.groupGap),
+                                Expanded(child: _Body()),
+                              ],
+                            ),
+                          ),
+                          ..._overlays(),
+                        ],
+                      ),
+                    ),
+                  ),
+                  // Modal: scrim background/overlay phủ toàn cửa sổ, click scrim để đóng.
+                  if (_modal != _Modal.none) ...[
+                    Positioned.fill(
+                      child: GestureDetector(
+                        onTap: _closeModal,
+                        child: const ColoredBox(color: XColors.backgroundOverlay),
+                      ),
+                    ),
+                    FittedBox(
+                      child: SizedBox.fromSize(
+                        size: XSize.desktop,
+                        child: Stack(
+                          children: [
+                            Positioned.fill(
+                              child: GestureDetector(behavior: HitTestBehavior.opaque, onTap: _closeModal),
+                            ),
+                            Center(
+                              child: switch (_modal) {
+                                _Modal.startDay =>
+                                  StartDayModal(shift: _shift, onClose: _closeModal, onCheckIn: _checkIn),
+                                _Modal.endDay => EndDayModal(shift: _shift, onClose: _closeModal, onEndDay: _endDay),
+                                _Modal.none => const SizedBox.shrink(),
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
                   ],
-                ),
+                ],
               ),
             ),
           ),
-        ],
+        ),
       ),
     );
   }
+
+  List<Widget> _overlays() {
+    return [
+      // Toast: giữa màn, cách shift bar 24px (shift bar top = 784).
+      Positioned(
+        left: 0,
+        right: 0,
+        bottom: 140,
+        child: IgnorePointer(
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 200),
+            child: _toast == null
+                ? const SizedBox.shrink()
+                : Center(
+                    key: ValueKey(_toast),
+                    child: XToast(icon: _toast!.icon, message: _toast!.message),
+                  ),
+          ),
+        ),
+      ),
+
+      // Streak popover: non-modal, không scrim. Khi đã ghim thì click ra ngoài để đóng.
+      if (_streakOpen && _streakPinned)
+        Positioned.fill(child: GestureDetector(behavior: HitTestBehavior.translucent, onTap: _closeStreak)),
+      if (_streakOpen)
+        Positioned(
+          // Neo 12px phía trên badge lửa (badge ở x=418, top=802).
+          left: 418,
+          bottom: 900 - 802 + 12,
+          child: MouseRegion(
+            onEnter: (_) => _setStreakHover(popover: true),
+            onExit: (_) => _setStreakHover(popover: false),
+            child: StreakPopover(shift: _shift, onClose: _closeStreak),
+          ),
+        ),
+    ];
+  }
+}
+
+/// Callback của màn Office cho các widget con (shift bar).
+class _OfficeActions extends InheritedWidget {
+  const _OfficeActions({
+    required this.onStartDay,
+    required this.onEndDay,
+    required this.onStreakHover,
+    required this.onStreakTap,
+    required super.child,
+  });
+
+  final VoidCallback onStartDay;
+  final VoidCallback onEndDay;
+  final ValueChanged<bool> onStreakHover;
+  final VoidCallback onStreakTap;
+
+  static _OfficeActions of(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<_OfficeActions>()!;
+
+  @override
+  bool updateShouldNotify(_OfficeActions oldWidget) => false;
 }
 
 // ---------------------------------------------------------------------------
@@ -131,18 +354,19 @@ class _Badge extends StatelessWidget {
 
 /// xplore/button primary.
 class _PrimaryButton extends StatelessWidget {
-  const _PrimaryButton.sm({required String this.label}) : large = false, icon = null;
-  const _PrimaryButton.lg({required String this.label}) : large = true, icon = null;
-  const _PrimaryButton.icon({required String this.icon}) : large = false, label = null;
+  const _PrimaryButton.sm({required String this.label}) : large = false, icon = null, onTap = null;
+  const _PrimaryButton.lg({required String this.label, this.onTap}) : large = true, icon = null;
+  const _PrimaryButton.icon({required String this.icon}) : large = false, label = null, onTap = null;
 
   final String? label;
   final String? icon;
   final bool large;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final height = large ? XSize.controlLg : XSize.controlSm;
-    return Container(
+    final button = Container(
       height: height,
       width: icon != null ? height : null,
       padding: icon != null
@@ -163,6 +387,11 @@ class _PrimaryButton extends StatelessWidget {
               : Text(label!, style: _c(large ? XText.bodyLg : XText.bodySmEmphasis, XColors.textOnInteractive)),
         ],
       ),
+    );
+    if (onTap == null) return button;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTap: onTap, child: button),
     );
   }
 }
@@ -380,7 +609,7 @@ class _NavBar extends StatelessWidget {
           Row(
             children: [
               _Badge(
-                label: '620',
+                label: '${ShiftScope.of(context).boon}',
                 icon: 'icon_boon',
                 iconGap: XSpace.iconGap,
                 background: XColors.backgroundCanvas,
@@ -492,40 +721,49 @@ class _LeftColumn extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final shift = ShiftScope.of(context);
+    final locked = shift.questsLocked;
+    final lockLabel = switch (shift.phase) {
+      ShiftPhase.beforeCheckIn => 'Start your day to unlock quests',
+      ShiftPhase.dayDone => 'Day ended · quests reopen tomorrow',
+      ShiftPhase.working => null,
+    };
     return Stack(
       clipBehavior: Clip.none,
       children: [
         Column(
           children: [
-            const _ActiveQuestCard(),
+            _ActiveQuestCard(disabled: locked),
             const SizedBox(height: 18),
-            const _DailyQuestsCard(),
+            _DailyQuestsCard(disabled: locked),
             const SizedBox(height: 18),
             const Expanded(child: _TeamOnlineCard()),
           ],
         ),
-        Positioned(
-          left: 24,
-          top: -16,
-          child: _Badge(
-            label: 'Start your day to unlock quests',
-            icon: 'icon_lock',
-            background: XColors.backgroundInverse,
-            textColor: XColors.textInverse,
+        if (lockLabel != null)
+          Positioned(
+            left: 24,
+            top: -16,
+            child: _Badge(
+              label: lockLabel,
+              icon: 'icon_lock',
+              background: XColors.backgroundInverse,
+              textColor: XColors.textInverse,
+            ),
           ),
-        ),
       ],
     );
   }
 }
 
 class _ActiveQuestCard extends StatelessWidget {
-  const _ActiveQuestCard();
+  const _ActiveQuestCard({required this.disabled});
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
     return _Card(
-      disabled: true,
+      disabled: disabled,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -576,13 +814,14 @@ class _ActiveQuestCard extends StatelessWidget {
 }
 
 class _DailyQuestsCard extends StatelessWidget {
-  const _DailyQuestsCard();
+  const _DailyQuestsCard({required this.disabled});
+  final bool disabled;
 
   @override
   Widget build(BuildContext context) {
-    return const _Card(
-      disabled: true,
-      child: Column(
+    return _Card(
+      disabled: disabled,
+      child: const Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           _CardHeader(icon: 'icon_quest', title: 'Daily Quests', trailing: '2 / 5'),
@@ -809,12 +1048,34 @@ class _Book extends StatelessWidget {
   }
 }
 
-/// xplore/shift-bar, state before-check-in.
+/// xplore/shift-bar: before-check-in · working · day-done.
 class _ShiftBar extends StatelessWidget {
   const _ShiftBar();
 
   @override
   Widget build(BuildContext context) {
+    final shift = ShiftScope.of(context);
+    final actions = _OfficeActions.of(context);
+    final shiftLabel = 'Shift ${formatTimeOfDay(shift.shiftStart)} – ${formatTimeOfDay(shift.shiftEnd)}';
+
+    final (String title, String subtitle, Widget action) = switch (shift.phase) {
+      ShiftPhase.beforeCheckIn => (
+          shiftLabel,
+          'Keep your ${shift.streak}-day streak',
+          _PrimaryButton.lg(label: 'Start Day', onTap: actions.onStartDay),
+        ),
+      ShiftPhase.working => (
+          'Working · since ${formatHm(shift.checkInAt!)}',
+          '$shiftLabel · ${shift.streak}-day streak',
+          _GhostButtonLg(label: 'End day', onTap: actions.onEndDay),
+        ),
+      ShiftPhase.dayDone => (
+          'Day complete · ${formatDuration(shift.worked)}',
+          '${shift.streak}-day streak · see you tomorrow',
+          const _GhostButtonLg(label: 'Day ended'),
+        ),
+    };
+
     return Container(
       width: 640,
       padding: const EdgeInsets.all(16),
@@ -827,28 +1088,65 @@ class _ShiftBar extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Container(
-            padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
-            decoration: BoxDecoration(
-              color: XColors.backgroundInteractiveActive,
-              borderRadius: BorderRadius.circular(XRadius.card),
-            ),
-            child: Row(
-              children: [
-                _icon('icon_fire', 32),
-                Text('15', style: _c(XText.heading3, XColors.textOnWarning)),
-              ],
+          // Badge streak: hover để xem, bấm để ghim popover.
+          MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => actions.onStreakHover(true),
+            onExit: (_) => actions.onStreakHover(false),
+            child: GestureDetector(
+              onTap: actions.onStreakTap,
+              child: Semantics(
+                button: true,
+                label: '${shift.streak}-day streak',
+                child: Container(
+                  height: XSize.controlLg,
+                  padding: const EdgeInsets.fromLTRB(8, 8, 16, 8),
+                  decoration: BoxDecoration(
+                    color: XColors.backgroundInteractiveActive,
+                    borderRadius: BorderRadius.circular(XRadius.card),
+                  ),
+                  child: Row(
+                    children: [
+                      _icon('icon_fire', 32),
+                      Text('${shift.streak}', style: _c(XText.heading3, XColors.textOnWarning)),
+                    ],
+                  ),
+                ),
+              ),
             ),
           ),
           Column(
             children: [
-              Text('Shift 09:00 – 18:00', style: XText.bodyXl.copyWith(height: 1.3)),
-              Text('Keep your 15-day streak', style: _c(XText.bodySm, XColors.textSupporting)),
+              Text(title, style: XText.bodyXl.copyWith(height: 1.3)),
+              Text(subtitle, style: _c(XText.bodySm, XColors.textSupporting)),
             ],
           ),
-          const _PrimaryButton.lg(label: 'Start Day'),
+          action,
         ],
       ),
+    );
+  }
+}
+
+/// xplore/button ghost lg. Không có [onTap] = trạng thái disabled (text/disabled).
+class _GhostButtonLg extends StatelessWidget {
+  const _GhostButtonLg({required this.label, this.onTap});
+  final String label;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onTap != null;
+    final button = Container(
+      height: XSize.controlLg,
+      padding: const EdgeInsets.symmetric(horizontal: XSpace.buttonPaddingXLg),
+      alignment: Alignment.center,
+      child: Text(label, style: _c(XText.bodyLg, enabled ? XColors.textInteractive : XColors.textDisabled)),
+    );
+    if (!enabled) return button;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(onTap: onTap, child: button),
     );
   }
 }
@@ -890,15 +1188,18 @@ class _RightColumn extends StatelessWidget {
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.end,
                           children: [
-                            Text('620', style: XText.heading3),
+                            Text('${ShiftScope.of(context).boon}', style: XText.heading3),
                             const SizedBox(width: 4),
                             Text('/ 800 Boon', style: _c(XText.bodyMd, XColors.textSupporting)),
                           ],
                         ),
                         const SizedBox(height: XSpace.controlGap),
-                        const _ChunkyProgress(value: 0.75),
+                        _ChunkyProgress(value: (ShiftScope.of(context).boon / 800).clamp(0.0, 1.0)),
                         const SizedBox(height: XSpace.controlGap),
-                        Text('180 Boon more for XPlore hoodie', style: _c(XText.bodyXs, XColors.textSupporting)),
+                        Text(
+                          '${(800 - ShiftScope.of(context).boon).clamp(0, 800)} Boon more for XPlore hoodie',
+                          style: _c(XText.bodyXs, XColors.textSupporting),
+                        ),
                       ],
                     ),
                   ),
