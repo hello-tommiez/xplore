@@ -86,10 +86,17 @@ abstract final class XColors {
   static const textInverse = Color(0xFFFFFFFF);
   static const textOnInteractive = Color(0xFFFFFFFF);
   static const textOnWarning = Color(0xFF1A1A1A);
+  static const textDisabled = Color(0xFF929292);
+
+  /// text/warning: chưa lấy được giá trị từ Figma, tạm dùng tông vàng đậm đủ tương phản.
+  static const textWarning = Color(0xFF8A5A00);
 
   // Background
   static const backgroundCanvas = Color(0xFFFFFFFF);
   static const backgroundSection = Color(0xFFF8F8F8);
+  static const backgroundRaised = Color(0xFFFFFFFF);
+  static const backgroundOverlay = Color(0x7A1A1A1A);
+  static const backgroundDisabled = Color(0xFFE6E6E6);
   static const backgroundNeutral = Color(0xFFE6E6E6);
   static const backgroundSelected = Color(0xFFFFF5EF);
   static const backgroundInverse = Color(0xFF2F2F2F);
@@ -149,10 +156,12 @@ abstract final class XSpace {
   static const paragraph = 12.0;
   static const controlPaddingX = 12.0;
   static const buttonPaddingXSm = 12.0;
+  static const buttonPaddingXMd = 16.0;
   static const buttonPaddingXLg = 24.0;
   static const formFieldGap = 16.0;
   static const groupGap = 32.0;
   static const gridMarginSidebar = 32.0;
+  static const modalPadding = 24.0;
 }
 
 abstract final class XRadius {
@@ -168,6 +177,7 @@ abstract final class XSize {
   static const iconMd = 20.0;
   static const iconLg = 24.0;
   static const controlSm = 32.0;
+  static const controlMd = 40.0;
   static const controlLg = 48.0;
   static const avatarLg = 40.0;
   static const borderDefault = 1.0;
