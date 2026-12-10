@@ -6,6 +6,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../core/theme/xplore_tokens.dart';
 import 'shift_controller.dart';
+import 'widgets/desk_character.dart';
 import 'widgets/shift_overlays.dart';
 
 /// Màn Office (Figma 01 · office.default 343:5982 và các trạng thái của shift bar).
@@ -963,6 +964,14 @@ class _OfficeScene extends StatelessWidget {
         at(155, 466, 100, 151, 'under_desk'),
         // xplore/workstation (480×496) tại (100, 129)
         at(100 + 107, 129 + 128, 288, 368, 'chair'),
+        // Nhân vật: sau ghế, trước bàn. Start Day → đi vào và ngồi; End day → đứng dậy đi ra.
+        Positioned(
+          left: 0,
+          right: 0,
+          top: 129,
+          height: 496,
+          child: DeskCharacter(phase: ShiftScope.of(context).phase),
+        ),
         at(100, 129 + 208, 480, 288, 'desk'),
         at(100 + 163 + 7.4, 129 + 123 + 85.3, 161.2, 55.8, 'keyboard_mouse'),
         at(100 + 163, 129 + 127 - 21.97, 176, 162.96, 'laptop_on_stand'),
